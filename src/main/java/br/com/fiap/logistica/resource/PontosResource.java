@@ -8,6 +8,7 @@ import br.com.fiap.logistica.service.Cadastro;
 import br.com.fiap.logistica.service.Consulta;
 import br.com.fiap.logistica.service.Lotes;
 import br.com.fiap.logistica.service.Validacao;
+import io.smallrye.common.annotation.RunOnVirtualThread;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.*;
@@ -25,6 +26,7 @@ public class PontosResource {
     @Inject Consulta consulta;
 
     @POST
+    @RunOnVirtualThread
     public Response criar(NovoPonto entrada) {
         var req = contexto.abrir("cadastro");
         validacao.ponto(entrada);
