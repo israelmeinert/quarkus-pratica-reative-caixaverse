@@ -123,6 +123,8 @@ Na consulta paginada, o teto é o maior ID observado no início da assinatura. P
 
 O planejamento bloqueia a linha do CD para escrita antes de consultar carros e pontos. Cada planejador relê os dados após adquirir o lock. Em ordem de ID dos carros, escolhe a cada parada o ponto mais próximo que cabe, a partir da posição atual, usando Haversine. A rota volta ao CD. Rotas, paradas, carga e estados confirmam juntos.
 
+Na etapa 04, a virtual thread pode esperar pelo lock e pelo JDBC fora do event loop. A heurística percorre um conjunto pequeno na bancada. Um otimizador caro continuaria consumindo CPU durante o cálculo. Para esse caso, limite a concorrência do cálculo de acordo com os núcleos disponíveis e revalide as reservas dentro da transação.
+
 ## Medir o lote
 
 Compare `main` com `final`. Em cada checkout, execute o verify, inicie o pacote em uma JVM nova e use um único terminal para a medição. Cada execução envia um aquecimento e cinco repetições sequenciais de oito `DEMO_OK`, valida os oito resultados por rodada e confere os IDs no H2 pela consulta HTTP.
