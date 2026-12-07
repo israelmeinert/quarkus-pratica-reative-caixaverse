@@ -1,0 +1,6 @@
+[
+  {"nome":"Loja 1","endereco":"DEMO_OK","pesoKg":3},
+  {"nome":"Loja 2","endereco":"DEMO_SEM","pesoKg":3},
+  {"nome":"Loja 3","endereco":"DEMO_LENTO","pesoKg":3},
+  {"nome":"Loja 4","endereco":"DEMO_OK","pesoKg":3}
+]
