@@ -60,8 +60,9 @@ class ContratoTest extends Bancada {
                 "endereco", equalTo("DEMO_OK"), "pesoKg", equalTo(12.5f),
                 "latitude", equalTo(-27.5979f), "longitude", equalTo(-48.5495f), "status", equalTo("DISPONIVEL"));
         assertEquals(1, contagem("Ponto"));
-        thread("cadastro", false, false);
-        thread("gravar", false, false);
+        thread("cadastro", true, false);
+        thread("geocoder", true, false);
+        thread("gravar", true, false);
     }
 
     @ParameterizedTest
