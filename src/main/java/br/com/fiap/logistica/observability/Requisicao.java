@@ -56,8 +56,11 @@ public final class Requisicao {
         }
     }
 
+    public int buscasPendentes() { return pendentes.get(); }
+    public int picoBuscas() { return pico.get(); }
+
     public void publicar(io.vertx.core.http.HttpServerResponse resposta) {
-        resposta.putHeader("X-Pico-Geocoder", String.valueOf(pico.get()));
+        resposta.putHeader("X-Pico-Geocoder", String.valueOf(picoBuscas()));
         resposta.putHeader("X-Geo-Ms", String.valueOf(tempoGeo.sum() / 1_000_000));
         resposta.putHeader("X-Gravacao-Ms", String.valueOf(tempoBanco.sum() / 1_000_000));
     }

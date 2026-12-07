@@ -84,12 +84,12 @@ class ContratoTest extends Bancada {
     @Test void loteComFalhasIsoladas() {
         String corpo = "[" + String.join(",", List.of("DEMO_OK","DEMO_FALHA","DEMO_OK","DEMO_SEM","DEMO_LENTO")
                 .stream().map(Bancada::entrada).toList()) + "]";
-        post("/pontos/lote", corpo).then().statusCode(200)
+        post("/pontos/lote", corpo).then().statusCode(200).header("X-Pico-Geocoder", "4")
                 .body("total", equalTo(5), "criados", equalTo(2), "itens.indice", contains(0,1,2,3,4),
                         "itens.resultado", contains("CRIADO","GEOCODER_INDISPONIVEL","CRIADO","SEM_RESULTADO","TIMEOUT"),
                         "itens[0].pontoId", greaterThan(0), "itens[1]", not(hasKey("pontoId")));
         assertEquals(2, contagem("Ponto"));
-        thread("lote", false, false);
+        thread("lote", false, true);
         thread("gravar", false, false);
     }
 
