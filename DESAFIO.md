@@ -2,20 +2,35 @@
 
 **CaixaVerse FIAP — Quarkus, Mutiny e logística**  
 **Duração sugerida de 30 minutos** (25 em dupla e 5 para discussão).  
-Comece pela branch `final` do repositório gerado com o prompt da aula.
+Comece pela branch `final` do repositório `caixaverse-logistica`.
 
 ## O pedido da operação
 
 O operador do CD recebe uma planilha de entregas e quer descobrir quais endereços o geocoder localiza **antes** de cadastrar os pontos. Implemente `POST /pontos/prevalidar`. Uma prévia deve poder ser executada duas vezes sem criar pontos, rotas ou reservas de veículos.
 
-Sua dupla decide como dividir o trabalho. Uma pessoa pode implementar a chamada HTTP assíncrona e a outra escrever o primeiro teste de contrato.
+Sua dupla decide como dividir o trabalho. Uma pessoa pode investigar o cliente HTTP assíncrono da aplicação enquanto a outra escreve o primeiro teste de contrato.
 
 ```sh
 git switch -c desafio/prevalidacao final
 ./mvnw test
 ```
 
-No PowerShell, execute `.\mvnw.cmd test`. Localize na branch o cliente HTTP assíncrono do lote e os validadores de `NovoPonto`. A rota nova pode reutilizá-los.
+No PowerShell, execute `.\mvnw.cmd test`.
+
+## Onde começar na branch `final`
+
+Os nomes abaixo partem do pacote `br.com.fiap.logistica`. Por exemplo, `resource.PontosResource` corresponde a `src/main/java/br/com/fiap/logistica/resource/PontosResource.java`.
+
+| O que procurar | Classes da aplicação | O que observar |
+|---|---|---|
+| Entrada HTTP | `resource.PontosResource` e `resource.ContextoHttp` | O recurso já atende `/pontos`. Veja como o cadastro e o lote identificam cada requisição. |
+| Validação da remessa | `dto.NovoPonto`, `service.Validacao` e `service.EntradaIndexada` | As anotações do DTO definem as regras dos campos. O método `Validacao.lote` verifica a lista inteira e conserva o índice de cada entrada. |
+| Busca assíncrona | `client.Geocoder` e `client.ClienteGeo` | O lote chama `Geocoder.buscarAsync` para consultar um endereço. A interface `ClienteGeo` declara a chamada HTTP ao simulador. |
+| Resposta e falhas da busca | `dto.RespostaGeo` e `client.FalhaGeocoder` | Confira os campos com as coordenadas e os tipos de falha que o adaptador já reconhece. |
+| Comparação com o cadastro | `service.Lotes` e `dto.ResumoLote` | O lote existente cadastra pontos e devolve seus IDs. A prévia tem contrato próprio e devolve coordenadas. |
+| Observação da execução | `observability.Requisicao` | Localize o registro de thread e as medidas de buscas pendentes e de pico por requisição. |
+
+A dupla define `ResumoPrevia` e o DTO de cada item no pacote `dto`. O exemplo de resposta na próxima seção especifica os campos esperados.
 
 ## Contrato de entrada e saída
 
@@ -51,12 +66,10 @@ Só inclua latitude e longitude no item localizado. Dois itens com o mesmo ender
 
 ## Construa a rota
 
-1. **Desenhe a resposta.** Defina o DTO de item e o de resumo. Valide a entrada inteira e atribua índices a partir de zero. Use a assinatura `Uni<ResumoPrevia> prevalidar(List<NovoPonto> pontos)` num recurso REST sem transação.
-2. **Faça uma busca por item.** Encadeie o cliente assíncrono que retorna `Uni`. Converta os três resultados esperados de falha no fluxo daquele item. Preserve exceções internas inesperadas.
-3. **Limite o trabalho simultâneo.** Percorra as entradas com `Multi`. Permita sobreposição com **até três buscas pendentes por requisição**. Agregue no fim e reconstrua a ordem original pelo índice. O `Uni` de resposta emite um único resumo.
-4. **Verifique onde o trabalho ocorre.** O endpoint pode iniciar no event loop e o cliente HTTP espera a rede de forma assíncrona. Mantenha a prévia sem JDBC, espera bloqueante ou chamada ao serviço de cadastro. Registre a thread na entrada e na recepção do resultado para justificar sua escolha.
-
-Se a dupla travar, procure no lote existente o ponto em que `transformToUni` se combina com `merge(limite)`. Identifique também a primeira linha da qual a prévia pode prescindir porque ela gravaria um ponto.
+1. **Entrada e resposta.** O recurso recebe `List<NovoPonto>` e devolve `Uni<ResumoPrevia>`. Valide a remessa inteira antes da primeira busca e mantenha o recurso sem transação.
+2. **Resultado por endereço.** Cada ocorrência tem seu próprio índice, inclusive quando dois endereços são iguais. Uma falha prevista do geocoder afeta apenas aquele item. Uma exceção interna inesperada deve continuar visível.
+3. **Concorrência e ordem.** Use `Multi` para percorrer as entradas. A dupla escolhe a composição que permita sobreposição com até três buscas pendentes por requisição e entregue os resultados na ordem original.
+4. **Execução.** Registre a thread na entrada e na recepção do resultado. A prévia usa HTTP assíncrono e deve funcionar sem espera bloqueante, JDBC ou chamada a `service.Cadastro`.
 
 ## Teste na bancada
 
@@ -68,7 +81,9 @@ curl -i -H "Content-Type: application/json" --data-binary @previa.json http://lo
 curl -s http://localhost:8080/pontos/disponiveis
 ```
 
-As duas consultas devem retornar os mesmos IDs se a turma só tiver executado a prévia. No teste automatizado, confira também a contagem total de linhas em `Ponto`, pois a consulta HTTP filtra por status.
+As duas consultas devem retornar os mesmos IDs se a turma só tiver executado a prévia. Como o GET filtra por status, confira também no H2 a contagem total de `model.Ponto`, as rotas em `model.Rota` e os estados dos veículos em `model.Veiculo`.
+
+Em `src/test/java/br/com/fiap/logistica/`, `resource.ContratoTest` e sua base `resource.Bancada` mostram como testar HTTP real, consultar o H2 e observar os logs. Para o ensaio de respostas fora de ordem, consulte `service.ConcorrenciaLoteTest`. O lote de cadastro usa quatro vagas. Na prévia, o limite é três.
 
 | Caso | Experimento | Como saber que passou |
 |---|---|---|
@@ -78,7 +93,7 @@ As duas consultas devem retornar os mesmos IDs se a turma só tiver executado a 
 | Ordem e limite | Controle seis buscas com um cliente falso cujo teste consegue concluir cada `Uni` separadamente | Três buscas podem ficar pendentes juntas. A quarta começa após uma conclusão. Complete fora de ordem e verifique os seis índices na resposta |
 | Ausência de efeitos | Execute a mesma prévia duas vezes em uma base com ponto já cadastrado | O ponto original e as contagens de pontos, rotas e reservas persistidas se mantêm |
 
-Para medir o limite, incremente um contador **na assinatura** do `Uni` de busca e reduza-o em seu término ou cancelamento. Use um contador de pico por requisição. O teste libera uma busca por vez por sinal controlado. Isso permite verificar concorrência sem depender da velocidade da máquina. Mantenha um teste de integração que atravesse HTTP real até o simulador.
+Use as medidas de `observability.Requisicao` para verificar o pico por remessa. Guie o teste de concorrência pela liberação das buscas, sem depender da velocidade da máquina. Mantenha também um teste de integração que atravesse HTTP real até `resource.Simulador`.
 
 ## Entrega da dupla
 
