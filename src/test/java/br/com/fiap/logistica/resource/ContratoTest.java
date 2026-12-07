@@ -101,7 +101,7 @@ class ContratoTest extends Bancada {
         given().post("/rotas").then().statusCode(200);
         get("/pontos/disponiveis").then().statusCode(200).contentType("application/json")
                 .body("id", contains((int)a,(int)c), "status", everyItem(equalTo("DISPONIVEL")));
-        thread("disponiveis", false, false);
+        thread("disponiveis", false, true);
         thread("ler", false, false);
     }
 
