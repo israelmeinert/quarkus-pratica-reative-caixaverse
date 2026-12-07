@@ -36,8 +36,8 @@ class PlanejamentoTest extends Bancada {
             assertEquals(Status.DISPONIVEL, Ponto.<Ponto>findById(pesado).status);
             assertEquals(2, Veiculo.count("status", Status.DISPONIVEL));
         });
-        thread("rotas", false, false);
-        thread("planejar", false, false);
+        thread("rotas", true, false);
+        thread("planejar", true, false);
     }
 
     @Test void nenhumCarroLivre() {
