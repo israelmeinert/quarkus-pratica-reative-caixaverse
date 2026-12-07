@@ -5,10 +5,11 @@ import br.com.fiap.logistica.dto.NovoPonto;
 import br.com.fiap.logistica.dto.PontoDto;
 import br.com.fiap.logistica.dto.ResumoLote;
 import br.com.fiap.logistica.service.Cadastro;
-import br.com.fiap.logistica.service.Consulta;
+import br.com.fiap.logistica.service.Disponiveis;
 import br.com.fiap.logistica.service.Lotes;
 import br.com.fiap.logistica.service.Validacao;
 import io.smallrye.common.annotation.RunOnVirtualThread;
+import io.smallrye.mutiny.Multi;
 import io.smallrye.mutiny.Uni;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
@@ -24,7 +25,7 @@ public class PontosResource {
     @Inject Geocoder geocoder;
     @Inject Cadastro cadastro;
     @Inject Lotes lotes;
-    @Inject Consulta consulta;
+    @Inject Disponiveis leitura;
 
     @POST
     @RunOnVirtualThread
@@ -45,7 +46,8 @@ public class PontosResource {
     }
 
     @GET @Path("/disponiveis")
-    public List<PontoDto> disponiveis() {
-        return consulta.disponiveis(contexto.abrir("disponiveis"));
+    @Produces(MediaType.APPLICATION_JSON)
+    public Multi<PontoDto> disponiveis() {
+        return leitura.listar(contexto.abrir("disponiveis"));
     }
 }

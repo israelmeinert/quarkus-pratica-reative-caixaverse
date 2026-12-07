@@ -36,6 +36,10 @@ public final class Requisicao {
         }
     }
 
+    public void pagina(long ultimo, long teto, int linhas) {
+        LOG.infof("req=%s pagina ultimo=%d teto=%d linhas=%d", id, ultimo, teto, linhas);
+    }
+
     public long iniciarBusca(int indice) {
         registrar("geocoder", indice);
         pico.accumulateAndGet(pendentes.incrementAndGet(), Math::max);
