@@ -9,6 +9,7 @@ import br.com.fiap.logistica.service.Consulta;
 import br.com.fiap.logistica.service.Lotes;
 import br.com.fiap.logistica.service.Validacao;
 import io.smallrye.common.annotation.RunOnVirtualThread;
+import io.smallrye.mutiny.Uni;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.*;
@@ -36,12 +37,11 @@ public class PontosResource {
     }
 
     @POST @Path("/lote")
-    public ResumoLote lote(List<NovoPonto> entradas) {
+    public Uni<ResumoLote> lote(List<NovoPonto> entradas) {
         var req = contexto.abrir("lote");
         var itens = validacao.lote(req, entradas);
-        var resumo = lotes.processar(itens);
-        req.publicar(contexto.resposta());
-        return resumo;
+        var resposta = contexto.resposta();
+        return lotes.processar(itens).invoke(() -> req.publicar(resposta));
     }
 
     @GET @Path("/disponiveis")

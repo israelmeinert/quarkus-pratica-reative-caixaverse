@@ -2,6 +2,7 @@ package br.com.fiap.logistica.client;
 
 import br.com.fiap.logistica.dto.RespostaGeo;
 import br.com.fiap.logistica.observability.Requisicao;
+import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
@@ -25,5 +26,15 @@ public class Geocoder {
         } finally {
             req.terminarBusca(inicio);
         }
+    }
+
+    public Uni<RespostaGeo> buscarAsync(Requisicao req, int indice, String endereco) {
+        return Uni.createFrom().deferred(() -> {
+            long inicio = req.iniciarBusca(indice);
+            return Uni.createFrom().deferred(() -> cliente.buscarAsync(req.baseGeo(), endereco))
+                    .onTermination().invoke(() -> req.terminarBusca(inicio))
+                    .onFailure().transform(FalhaGeocoder::normalizar)
+                    .map(FalhaGeocoder::exigirCoordenadas);
+        });
     }
 }

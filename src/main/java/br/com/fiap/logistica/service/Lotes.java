@@ -3,8 +3,10 @@ package br.com.fiap.logistica.service;
 import br.com.fiap.logistica.client.FalhaGeocoder;
 import br.com.fiap.logistica.client.Geocoder;
 import br.com.fiap.logistica.dto.ResumoLote;
+import io.smallrye.mutiny.Multi;
+import io.smallrye.mutiny.Uni;
+import io.smallrye.mutiny.infrastructure.Infrastructure;
 import jakarta.enterprise.context.ApplicationScoped;
-import java.util.ArrayList;
 import java.util.List;
 
 @ApplicationScoped
@@ -17,18 +19,20 @@ public class Lotes {
         this.cadastro = cadastro;
     }
 
-    public ResumoLote processar(List<EntradaIndexada> entradas) {
-        var itens = new ArrayList<ResumoLote.Item>();
-        for (var item : entradas) {
-            var req = item.requisicao();
-            try {
-                var geo = geocoder.buscar(req, item.indice(), item.ponto().endereco());
-                var salvo = req.medirGravacao(() -> cadastro.salvarItem(req, item.indice(), item.ponto(), geo));
-                itens.add(new ResumoLote.Item(item.indice(), "CRIADO", salvo.id()));
-            } catch (FalhaGeocoder falha) {
-                itens.add(new ResumoLote.Item(item.indice(), falha.tipo().name(), null));
-            }
-        }
-        return ResumoLote.resumir(itens);
+    public Uni<ResumoLote> processar(List<EntradaIndexada> entradas) {
+        return Multi.createFrom().iterable(entradas)
+                .onItem().transformToUni(this::processarItem).merge(4)
+                .collect().asList().map(ResumoLote::resumir);
+    }
+
+    private Uni<ResumoLote.Item> processarItem(EntradaIndexada item) {
+        var req = item.requisicao();
+        return geocoder.buscarAsync(req, item.indice(), item.ponto().endereco())
+                .chain(geo -> Uni.createFrom().item(() -> req.medirGravacao(
+                                () -> cadastro.salvarItem(req, item.indice(), item.ponto(), geo)))
+                        .runSubscriptionOn(Infrastructure.getDefaultWorkerPool()))
+                .map(salvo -> new ResumoLote.Item(item.indice(), "CRIADO", salvo.id()))
+                .onFailure(FalhaGeocoder.class).recoverWithItem(erro ->
+                        new ResumoLote.Item(item.indice(), ((FalhaGeocoder) erro).tipo().name(), null));
     }
 }
