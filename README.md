@@ -16,6 +16,21 @@ Use um **JDK 21**, com `java` no PATH e `JAVA_HOME` apontando para o JDK. O wrap
 
 Use outro terminal para os pedidos. Encerre o servidor com Ctrl+C antes de trocar de branch ou iniciar outra JVM na mesma porta. O pacote precisa de toda a pasta `target/quarkus-app/`. O aplicativo escuta em loopback, porta 8080. O H2 embutido usa bancos em memória distintos para desenvolvimento, testes e pacote. Cada processo recria o esquema, o CD Florianópolis e três carros disponíveis (FLN-01 de 50 kg, FLN-02 de 80 kg e FLN-03 de 120 kg). Os pontos e as reservas duram até encerrar a JVM. Todas as etapas usam Hibernate ORM/Panache e JDBC bloqueante, com pool de oito conexões e isolamento READ_COMMITTED.
 
+## Onde encontrar o código
+
+Os pacotes ficam em `src/main/java/br/com/fiap/logistica/` em todas as etapas.
+
+| Pacote | O que avaliar |
+|---|---|
+| [resource](src/main/java/br/com/fiap/logistica/resource/) | Assinaturas REST, despacho das requisições, simulador HTTP e respostas de erro. |
+| [service](src/main/java/br/com/fiap/logistica/service/) | Validação, cadastro, processamento do lote, consulta de disponíveis e planejamento transacional. |
+| [model](src/main/java/br/com/fiap/logistica/model/) | Entidades Panache, relacionamentos, estados e restrições do banco. |
+| [dto](src/main/java/br/com/fiap/logistica/dto/) | Entradas e respostas JSON de pontos, lotes, rotas e geocodificação. |
+| [client](src/main/java/br/com/fiap/logistica/client/) | Cliente HTTP do geocoder, adaptador e tratamento de falhas da consulta externa. |
+| [observability](src/main/java/br/com/fiap/logistica/observability/) | Threads, buscas pendentes e tempos registrados por requisição. |
+
+Os [testes](src/test/java/br/com/fiap/logistica/) de contrato HTTP ficam em `resource`. A partir da etapa 02, `service/ConcorrenciaLoteTest` controla a ordem de conclusão das buscas do lote.
+
 ## Seguir o histórico
 
 Pare o servidor, leia o diff e faça checkout da próxima etapa. Repita o mesmo pedido após reiniciar. Por exemplo, em ambos os terminais de comando:
